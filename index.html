@@ -8,7 +8,7 @@
   <title>计算机组成原理 · 期末原题汇编</title>
   <meta name="description" content="计算机组成原理期末原题：按 7 大章节分类、去重整理（324 → 316 题），保留全部原题与配图，适配桌面与手机浏览。">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -50,6 +50,13 @@
             <span class="chapter-link-title"><span class="wrong-dot" aria-hidden="true"></span>错题本</span>
             <span class="chapter-link-count wrong-count" id="navWrongCount">0</span>
           </button>
+          <button class="chapter-link bookmark-link" id="navBookmarkBtn" hidden title="快速定位到上次书签题目">
+            <span class="chapter-link-title">
+              <svg class="bm-nav-ico" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M6 3a2 2 0 00-2 2v16l8-4 8 4V5a2 2 0 00-2-2H6z"/></svg>
+              <span>回到书签</span>
+            </span>
+            <span class="chapter-link-count bookmark-count" id="navBookmarkId"></span>
+          </button>
         </div>
 
         <div class="nav-divider" role="separator"></div>
@@ -86,6 +93,9 @@
               <button id="clearSearchBtn" class="search-clear" hidden aria-label="清空搜索">×</button>
             </div>
 
+            <!-- Current View Progress Pill -->
+            <span id="progressPill" class="progress-pill" title="当前界面阅读进度">1 / 316</span>
+
             <!-- Theme Toggle -->
             <button id="themeToggleBtn" class="icon-btn" aria-label="切换浅色或深色模式" title="切换深浅色">
               <svg id="themeIconSun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -106,6 +116,10 @@
             <button class="chip circled-chip" id="circledOnlyBtn" title="仅看老师在教材中圈画的题目">仅看圈画</button>
           </div>
         </div>
+        <!-- Sleek Reading Progress Bar -->
+        <div class="read-progress-track" aria-hidden="true">
+          <div id="readProgressFill" class="read-progress-fill" style="width:0%"></div>
+        </div>
       </header>
 
       <main class="main-stage">
@@ -115,6 +129,16 @@
             <button id="clearWrongBtn" class="clear-wrong-btn" hidden>清空错题本</button>
             <span id="visibleCount" class="chapter-count">316 题</span>
           </div>
+        </div>
+
+        <!-- Quick Bookmark Resume Banner (Only shown when a bookmark is saved) -->
+        <div id="bookmarkBanner" class="bookmark-banner" hidden>
+          <button id="bookmarkBannerJump" class="bookmark-banner-main">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6 3a2 2 0 00-2 2v16l8-4 8 4V5a2 2 0 00-2-2H6z"/></svg>
+            <span id="bookmarkBannerText">上次书签：Q001</span>
+            <span class="bookmark-banner-go">快速定位 →</span>
+          </button>
+          <button id="bookmarkBannerClear" class="bookmark-banner-clear" aria-label="移除书签" title="移除书签">×</button>
         </div>
 
         <div id="cardsContainer" class="cards-container" aria-live="polite">
@@ -165,6 +189,6 @@
   </div>
 
   <script src="data/questions.js?v=2" defer></script>
-  <script src="app.js?v=4" defer></script>
+  <script src="app.js?v=5" defer></script>
 </body>
 </html>

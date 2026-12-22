@@ -23,6 +23,7 @@
   let prefs = loadPrefs();
   if (!prefs.wrong || typeof prefs.wrong !== 'object') prefs.wrong = {};
   if (!prefs.answers || typeof prefs.answers !== 'object') prefs.answers = {};
+  if (prefs.bookmark && typeof prefs.bookmark !== 'object') prefs.bookmark = null;
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -38,8 +39,13 @@
     navAllCount: $('#navAllCount'),
     navWrongBtn: $('#navWrongBtn'),
     navWrongCount: $('#navWrongCount'),
+    navBookmarkBtn: $('#navBookmarkBtn'),
+    navBookmarkId: $('#navBookmarkId'),
     chapterList: $('#chapterList'),
     openDedupBtn: $('#openDedupBtn'),
+    topbar: $('.topbar'),
+    progressPill: $('#progressPill'),
+    readProgressFill: $('#readProgressFill'),
     searchInput: $('#searchInput'),
     clearSearchBtn: $('#clearSearchBtn'),
     themeToggleBtn: $('#themeToggleBtn'),
@@ -50,6 +56,10 @@
     chapterTitle: $('#chapterTitle'),
     clearWrongBtn: $('#clearWrongBtn'),
     visibleCount: $('#visibleCount'),
+    bookmarkBanner: $('#bookmarkBanner'),
+    bookmarkBannerJump: $('#bookmarkBannerJump'),
+    bookmarkBannerText: $('#bookmarkBannerText'),
+    bookmarkBannerClear: $('#bookmarkBannerClear'),
     cardsContainer: $('#cardsContainer'),
     loadMoreWrap: $('#loadMoreWrap'),
     loadMoreBtn: $('#loadMoreBtn'),
@@ -123,6 +133,62 @@
     const cnt = getWrongCount();
     els.navWrongCount.textContent = cnt;
     els.navWrongCount.classList.toggle('has-wrong', cnt > 0);
+  }
+
+  function updateBookmarkUI() {
+    const bm = prefs.bookmark;
+    const q = bm && bm.id ? Q_MAP.get(bm.id) : null;
+    if (!q) {
+      els.navBookmarkBtn.hidden = true;
+      els.bookmarkBanner.hidden = true;
+      return;
+    }
+    const ch = CH_MAP.get(q.chapterId);
+    const scopeLabel = bm.chapterId === 'wrong'
+      ? '错题本'
+      : (ch ? `第 ${ch.num} 章` : '全部题目');
+    const kindSuffix = bm.kind && bm.kind !== 'all' ? ` · ${bm.kind}` : '';
+    els.navBookmarkId.textContent = q.id;
+    els.navBookmarkBtn.hidden = false;
+    els.bookmarkBannerText.textContent = `上次书签：${scopeLabel}${kindSuffix} · ${q.id}`;
+    els.bookmarkBanner.hidden = false;
+  }
+
+  function updateReadingProgress() {
+    const total = state.filtered.length;
+    if (total === 0) {
+      els.progressPill.textContent = '0 / 0';
+      els.readProgressFill.style.width = '0%';
+      return;
+    }
+    const cards = $$('.q-card', els.cardsContainer);
+    if (!cards.length) {
+      els.progressPill.textContent = `0 / ${total}`;
+      els.readProgressFill.style.width = '0%';
+      return;
+    }
+
+    const topbarBottom = els.topbar ? els.topbar.getBoundingClientRect().bottom : 96;
+    const anchorY = topbarBottom + 96;
+
+    // If scrolled right to bottom and all items in current view are loaded, snap cleanly to total/total
+    const nearPageEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
+    let current = 1;
+    if (nearPageEnd && cards.length >= total) {
+      current = total;
+    } else {
+      for (let i = 0; i < cards.length; i++) {
+        if (cards[i].getBoundingClientRect().top <= anchorY) {
+          current = i + 1;
+        } else {
+          break;
+        }
+      }
+    }
+
+    const pct = Math.min(100, Math.max(0, (current / total) * 100));
+    els.progressPill.textContent = `${current} / ${total}`;
+    els.readProgressFill.style.width = `${pct.toFixed(1)}%`;
   }
 
   function openMobileDrawer() {
@@ -300,6 +366,7 @@
 
   function renderCard(q) {
     const isWrong = !!prefs.wrong[q.id];
+    const isBookmarked = Boolean(prefs.bookmark && prefs.bookmark.id === q.id);
     const hasSavedAns = ANSWERABLE_KINDS.has(q.kind) && Boolean((prefs.answers[q.id] || '').trim());
     const ch = CH_MAP.get(q.chapterId);
     const tags = [
@@ -383,14 +450,22 @@
     }
 
     const answerHtml = renderAnswerSection(q);
+    const bmIcon = isBookmarked
+      ? `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M6 3a2 2 0 00-2 2v16l8-4 8 4V5a2 2 0 00-2-2H6z"/></svg>`
+      : `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-3.5L5 21V4a1 1 0 011-1z"/></svg>`;
 
     return `
-      <article class="q-card${isWrong ? ' is-wrong' : ''}" data-card-id="${escHtml(q.id)}">
+      <article class="q-card${isWrong ? ' is-wrong' : ''}${isBookmarked ? ' is-bookmarked' : ''}" data-card-id="${escHtml(q.id)}">
         <div class="q-head">
           <div class="q-tags">${tags.join('')}</div>
-          <button class="wrong-btn${isWrong ? ' active' : ''}" data-toggle-wrong="${escHtml(q.id)}" aria-pressed="${isWrong}" title="${isWrong ? '移出错题本' : '加入错题本'}">
-            ${isWrong ? '✕ 已标错题' : '+ 标记错题'}
-          </button>
+          <div class="q-head-actions">
+            <button class="bookmark-btn${isBookmarked ? ' active' : ''}" data-toggle-bookmark="${escHtml(q.id)}" aria-pressed="${isBookmarked}" aria-label="${isBookmarked ? '取消书签' : '设为书签'}" title="${isBookmarked ? '取消书签' : '设为书签（下次打开快速定位）'}">
+              ${bmIcon}
+            </button>
+            <button class="wrong-btn${isWrong ? ' active' : ''}" data-toggle-wrong="${escHtml(q.id)}" aria-pressed="${isWrong}" title="${isWrong ? '移出错题本' : '加入错题本'}">
+              ${isWrong ? '✕ 已标错题' : '+ 标记错题'}
+            </button>
+          </div>
         </div>
         <div class="q-source">${escHtml((q.sourceLabels || []).join(' / '))}</div>
         <div class="q-stem">${formatStemHtml(q.stem)}</div>
@@ -431,6 +506,7 @@
         els.emptyMsg.textContent = '当前条件下没有匹配的题目';
         els.resetBtn.textContent = '重置筛选';
       }
+      updateReadingProgress();
       return;
     }
 
@@ -444,6 +520,71 @@
     } else {
       els.loadMoreWrap.hidden = true;
     }
+    requestAnimationFrame(updateReadingProgress);
+  }
+
+  function appendMoreCards() {
+    const prev = Math.min(state.renderLimit, state.filtered.length);
+    if (prev >= state.filtered.length) return;
+    state.renderLimit = Math.min(state.filtered.length, prev + PAGE_SIZE);
+    const nextSlice = state.filtered.slice(prev, state.renderLimit);
+    if (nextSlice.length) {
+      els.cardsContainer.insertAdjacentHTML('beforeend', nextSlice.map(renderCard).join(''));
+    }
+    if (state.filtered.length > state.renderLimit) {
+      els.loadMoreWrap.hidden = false;
+      els.loadMoreMeta.textContent = `已显示 ${state.renderLimit} / ${state.filtered.length} 题`;
+    } else {
+      els.loadMoreWrap.hidden = true;
+    }
+    requestAnimationFrame(updateReadingProgress);
+  }
+
+  function jumpToBookmark() {
+    const bm = prefs.bookmark;
+    if (!bm || !bm.id) return;
+    const q = Q_MAP.get(bm.id);
+    if (!q) return;
+    closeDedupModal();
+    closeMobileDrawer();
+
+    // Restore saved view context; fallback safely if bookmarked item isn't in that filter anymore
+    state.chapterId = bm.chapterId || q.chapterId;
+    state.kind = bm.kind || 'all';
+    state.circledOnly = !!bm.circledOnly;
+    state.query = '';
+    els.searchInput.value = '';
+    els.clearSearchBtn.hidden = true;
+
+    let list = getFiltered();
+    let idx = list.findIndex((item) => item.id === q.id);
+    if (idx === -1) {
+      state.chapterId = q.chapterId;
+      state.kind = 'all';
+      state.circledOnly = false;
+      list = getFiltered();
+      idx = list.findIndex((item) => item.id === q.id);
+    }
+
+    els.circledOnlyBtn.classList.toggle('active', state.circledOnly);
+    $$('[data-kind]', els.kindPills).forEach((b) => b.classList.toggle('active', b.dataset.kind === state.kind));
+    syncSidebarActive();
+
+    if (idx >= state.renderLimit) state.renderLimit = idx + 12;
+    render();
+
+    requestAnimationFrame(() => {
+      const el = $(`[data-card-id="${CSS.escape(q.id)}"]`, els.cardsContainer);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('flash-highlight');
+        setTimeout(() => {
+          el.classList.remove('flash-highlight');
+          updateReadingProgress();
+        }, 1600);
+      }
+      setTimeout(updateReadingProgress, 450);
+    });
   }
 
   function jumpToQuestion(qid) {
@@ -553,6 +694,15 @@
 
     els.navAllBtn.addEventListener('click', () => selectChapter('all'));
     els.navWrongBtn.addEventListener('click', () => selectChapter('wrong'));
+    els.navBookmarkBtn.addEventListener('click', jumpToBookmark);
+    els.bookmarkBannerJump.addEventListener('click', jumpToBookmark);
+    els.bookmarkBannerClear.addEventListener('click', () => {
+      const prevId = prefs.bookmark?.id;
+      prefs.bookmark = null;
+      savePrefs();
+      updateBookmarkUI();
+      if (prevId) rerenderCard(prevId);
+    });
     els.chapterList.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-chapter]');
       if (btn) selectChapter(btn.dataset.chapter);
@@ -622,10 +772,7 @@
       render();
     });
 
-    els.loadMoreBtn.addEventListener('click', () => {
-      state.renderLimit += PAGE_SIZE;
-      render();
-    });
+    els.loadMoreBtn.addEventListener('click', appendMoreCards);
 
     // Theme
     els.themeToggleBtn.addEventListener('click', () => {
@@ -636,8 +783,29 @@
       applyTheme(next);
     });
 
-    // Card interactions: wrong mark, save/edit/mask/delete answers, zoom figures
+    // Card interactions: bookmark, wrong mark, save/edit/mask/delete answers, zoom figures
     els.cardsContainer.addEventListener('click', (e) => {
+      const bmBtn = e.target.closest('[data-toggle-bookmark]');
+      if (bmBtn) {
+        const qid = bmBtn.dataset.toggleBookmark;
+        const prevId = prefs.bookmark?.id;
+        if (prevId === qid) {
+          prefs.bookmark = null;
+        } else {
+          prefs.bookmark = {
+            id: qid,
+            chapterId: state.chapterId,
+            kind: state.kind,
+            circledOnly: state.circledOnly,
+          };
+        }
+        savePrefs();
+        updateBookmarkUI();
+        if (prevId && prevId !== qid) rerenderCard(prevId);
+        rerenderCard(qid);
+        return;
+      }
+
       const wrongBtn = e.target.closest('[data-toggle-wrong]');
       if (wrongBtn) {
         const qid = wrongBtn.dataset.toggleWrong;
@@ -759,9 +927,23 @@
       }
     });
 
-    // Back to top button
+    // Scroll: update reading progress bar, back-to-top, and seamlessly auto-load next batch
+    let scrollRaf = 0;
     window.addEventListener('scroll', () => {
       els.backToTopBtn.hidden = window.scrollY < 420;
+      if (!scrollRaf) {
+        scrollRaf = requestAnimationFrame(() => {
+          scrollRaf = 0;
+          updateReadingProgress();
+          // Smooth infinite-scroll append when near bottom so user can scroll seamlessly 1..N
+          if (
+            state.filtered.length > state.renderLimit &&
+            window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 360
+          ) {
+            appendMoreCards();
+          }
+        });
+      }
     }, { passive: true });
     els.backToTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
   }
@@ -796,6 +978,7 @@
 
       renderSidebarChapters();
       syncSidebarActive();
+      updateBookmarkUI();
       render();
     } catch (err) {
       els.cardsContainer.innerHTML = `<div class="state-box">题库加载失败（${escHtml(err.message)}）</div>`;

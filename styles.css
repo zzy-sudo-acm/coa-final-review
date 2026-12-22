@@ -301,6 +301,28 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   font-weight: 600;
 }
 
+.chapter-link.bookmark-link {
+  color: var(--warn);
+  background: var(--warn-soft);
+  font-weight: 500;
+}
+
+.chapter-link.bookmark-link:hover {
+  filter: brightness(0.97);
+  color: var(--warn);
+}
+
+.bm-nav-ico {
+  flex-shrink: 0;
+  color: var(--warn);
+}
+
+.chapter-link-count.bookmark-count {
+  background: var(--surface);
+  color: var(--warn);
+  font-weight: 600;
+}
+
 .chapter-link-count {
   font-family: var(--font-mono);
   font-size: 11.5px;
@@ -356,6 +378,41 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
   padding: 10px 24px;
+}
+
+.read-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.read-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), #259B8F);
+  border-radius: 0 3px 3px 0;
+  transition: width 160ms ease-out;
+}
+
+.progress-pill {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--accent-soft);
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.01em;
 }
 
 [data-theme="dark"] .topbar {
@@ -600,6 +657,72 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   white-space: nowrap;
 }
 
+/* Bookmark Quick-Resume Banner */
+.bookmark-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 4px 6px 4px 12px;
+  border-radius: var(--radius-md);
+  background: var(--warn-soft);
+  border: 1px solid rgba(176, 114, 25, 0.22);
+  color: var(--warn);
+}
+
+.bookmark-banner-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.bookmark-banner-main svg {
+  flex-shrink: 0;
+}
+
+#bookmarkBannerText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bookmark-banner-go {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--warn);
+}
+
+.bookmark-banner-clear {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  color: var(--warn);
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+.bookmark-banner-clear:hover {
+  opacity: 1;
+  background: rgba(176, 114, 25, 0.14);
+}
+
 .cards-container {
   display: flex;
   flex-direction: column;
@@ -617,6 +740,43 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 
 .q-card.is-wrong {
   border-left: 3.5px solid var(--err);
+}
+
+.q-card.is-bookmarked {
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px rgba(176, 114, 25, 0.32);
+}
+
+.q-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.bookmark-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 150ms ease;
+}
+
+.bookmark-btn:hover {
+  border-color: var(--warn);
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.bookmark-btn.active {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 
 .q-card.flash-highlight {
@@ -1384,11 +1544,17 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   }
 
   .topbar-row {
-    gap: 8px;
+    gap: 6px;
+  }
+
+  .progress-pill {
+    font-size: 11.5px;
+    height: 28px;
+    padding: 0 8px;
   }
 
   .toggle-btn-label {
-    max-width: 34vw;
+    max-width: 26vw;
   }
 
   .main-stage {
