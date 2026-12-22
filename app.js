@@ -9,7 +9,7 @@
   let Q_MAP = new Map();
 
   const state = {
-    chapterId: 'all', // 'all' | 'ch1'..'ch7'
+    chapterId: 'all', // 'all' | 'wrong' | 'ch1'..'ch7'
     kind: 'all',
     circledOnly: false,
     query: '',
@@ -18,6 +18,7 @@
   };
 
   let prefs = loadPrefs();
+  if (!prefs.wrong || typeof prefs.wrong !== 'object') prefs.wrong = {};
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -31,6 +32,8 @@
     toggleBtnLabel: $('#toggleBtnLabel'),
     navAllBtn: $('#navAllBtn'),
     navAllCount: $('#navAllCount'),
+    navWrongBtn: $('#navWrongBtn'),
+    navWrongCount: $('#navWrongCount'),
     chapterList: $('#chapterList'),
     openDedupBtn: $('#openDedupBtn'),
     searchInput: $('#searchInput'),
@@ -41,12 +44,14 @@
     kindPills: $('#kindPills'),
     circledOnlyBtn: $('#circledOnlyBtn'),
     chapterTitle: $('#chapterTitle'),
+    clearWrongBtn: $('#clearWrongBtn'),
     visibleCount: $('#visibleCount'),
     cardsContainer: $('#cardsContainer'),
     loadMoreWrap: $('#loadMoreWrap'),
     loadMoreBtn: $('#loadMoreBtn'),
     loadMoreMeta: $('#loadMoreMeta'),
     emptyState: $('#emptyState'),
+    emptyMsg: $('#emptyMsg'),
     resetBtn: $('#resetBtn'),
     backToTopBtn: $('#backToTopBtn'),
     dedupModal: $('#dedupModal'),
@@ -93,6 +98,8 @@
     if (isMobile()) {
       if (state.chapterId === 'all') {
         els.toggleBtnLabel.textContent = '全部章节';
+      } else if (state.chapterId === 'wrong') {
+        els.toggleBtnLabel.textContent = '错题本';
       } else {
         const ch = CH_MAP.get(state.chapterId);
         els.toggleBtnLabel.textContent = ch ? `第 ${ch.num} 章` : '目录';
@@ -101,6 +108,17 @@
       const collapsed = els.app.classList.contains('sidebar-collapsed');
       els.toggleBtnLabel.textContent = collapsed ? '展开目录' : '收起目录';
     }
+  }
+
+  function getWrongCount() {
+    if (!DB) return Object.keys(prefs.wrong).filter((k) => prefs.wrong[k]).length;
+    return DB.questions.reduce((acc, q) => acc + (prefs.wrong[q.id] ? 1 : 0), 0);
+  }
+
+  function updateWrongBadge() {
+    const cnt = getWrongCount();
+    els.navWrongCount.textContent = cnt;
+    els.navWrongCount.classList.toggle('has-wrong', cnt > 0);
   }
 
   function openMobileDrawer() {
@@ -180,16 +198,22 @@
 
   function syncSidebarActive() {
     els.navAllBtn.classList.toggle('active', state.chapterId === 'all');
+    els.navWrongBtn.classList.toggle('active', state.chapterId === 'wrong');
     $$('[data-chapter]', els.chapterList).forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.chapter === state.chapterId);
     });
+    updateWrongBadge();
     updateToggleLabel();
   }
 
   function getFiltered() {
     const key = normSearch(state.query);
     return DB.questions.filter((q) => {
-      if (state.chapterId !== 'all' && q.chapterId !== state.chapterId) return false;
+      if (state.chapterId === 'wrong') {
+        if (!prefs.wrong[q.id]) return false;
+      } else if (state.chapterId !== 'all' && q.chapterId !== state.chapterId) {
+        return false;
+      }
       if (state.kind !== 'all' && q.kind !== state.kind) return false;
       if (state.circledOnly && !q.circled) return false;
       if (key && !q._search.includes(key)) return false;
@@ -198,10 +222,15 @@
   }
 
   function renderCard(q) {
+    const isWrong = !!prefs.wrong[q.id];
+    const ch = CH_MAP.get(q.chapterId);
     const tags = [
       `<span class="q-id">${escHtml(q.id)}</span>`,
       `<span class="badge badge-kind">${escHtml(q.kind)}</span>`,
     ];
+    if (state.chapterId === 'wrong' && ch) {
+      tags.push(`<span class="badge badge-ch">第 ${ch.num} 章</span>`);
+    }
     if (q.circled) tags.push(`<span class="badge badge-circled">老师圈画</span>`);
     if (q.mergedDuplicates && q.mergedDuplicates.length) {
       tags.push(`<span class="badge badge-merged">已去重 +${q.mergedDuplicates.length}</span>`);
@@ -273,11 +302,14 @@
     }
 
     return `
-      <article class="q-card" data-card-id="${escHtml(q.id)}">
+      <article class="q-card${isWrong ? ' is-wrong' : ''}" data-card-id="${escHtml(q.id)}">
         <div class="q-head">
           <div class="q-tags">${tags.join('')}</div>
-          <div class="q-source">${escHtml((q.sourceLabels || []).join(' / '))}</div>
+          <button class="wrong-btn${isWrong ? ' active' : ''}" data-toggle-wrong="${escHtml(q.id)}" aria-pressed="${isWrong}" title="${isWrong ? '移出错题本' : '加入错题本'}">
+            ${isWrong ? '✕ 已标错题' : '+ 标记错题'}
+          </button>
         </div>
+        <div class="q-source">${escHtml((q.sourceLabels || []).join(' / '))}</div>
         <div class="q-stem">${formatStemHtml(q.stem)}</div>
         ${tablesHtml}
         ${mediaHtml}
@@ -291,19 +323,30 @@
   function render() {
     state.filtered = getFiltered();
     const total = state.filtered.length;
+    const isWrongView = state.chapterId === 'wrong';
 
     if (state.chapterId === 'all') {
       els.chapterTitle.textContent = '全部题目';
+    } else if (isWrongView) {
+      els.chapterTitle.textContent = '错题本';
     } else {
       const ch = CH_MAP.get(state.chapterId);
       els.chapterTitle.textContent = ch ? ch.short : '全部题目';
     }
     els.visibleCount.textContent = `${total} 题`;
+    els.clearWrongBtn.hidden = !(isWrongView && getWrongCount() > 0);
 
     if (total === 0) {
       els.cardsContainer.innerHTML = '';
       els.loadMoreWrap.hidden = true;
       els.emptyState.hidden = false;
+      if (isWrongView && getWrongCount() === 0) {
+        els.emptyMsg.textContent = '错题本目前为空，点击任意题目右上角的「+ 标记错题」即可收录。';
+        els.resetBtn.textContent = '去浏览全部题目';
+      } else {
+        els.emptyMsg.textContent = '当前条件下没有匹配的题目';
+        els.resetBtn.textContent = '重置筛选';
+      }
       return;
     }
 
@@ -425,9 +468,20 @@
     };
 
     els.navAllBtn.addEventListener('click', () => selectChapter('all'));
+    els.navWrongBtn.addEventListener('click', () => selectChapter('wrong'));
     els.chapterList.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-chapter]');
       if (btn) selectChapter(btn.dataset.chapter);
+    });
+
+    // Clear all wrong marks
+    els.clearWrongBtn.addEventListener('click', () => {
+      if (window.confirm('确定清空错题本中的全部标记吗？')) {
+        prefs.wrong = {};
+        savePrefs();
+        updateWrongBadge();
+        render();
+      }
     });
 
     // Kind pills & circled toggle
@@ -498,8 +552,30 @@
       applyTheme(next);
     });
 
-    // Zoom figures
+    // Card interactions: toggle wrong mark & zoom figures
     els.cardsContainer.addEventListener('click', (e) => {
+      const wrongBtn = e.target.closest('[data-toggle-wrong]');
+      if (wrongBtn) {
+        const qid = wrongBtn.dataset.toggleWrong;
+        if (prefs.wrong[qid]) delete prefs.wrong[qid];
+        else prefs.wrong[qid] = true;
+        savePrefs();
+        updateWrongBadge();
+
+        if (state.chapterId === 'wrong') {
+          render();
+        } else {
+          const isNowWrong = !!prefs.wrong[qid];
+          wrongBtn.classList.toggle('active', isNowWrong);
+          wrongBtn.setAttribute('aria-pressed', String(isNowWrong));
+          wrongBtn.title = isNowWrong ? '移出错题本' : '加入错题本';
+          wrongBtn.textContent = isNowWrong ? '✕ 已标错题' : '+ 标记错题';
+          const card = wrongBtn.closest('.q-card');
+          if (card) card.classList.toggle('is-wrong', isNowWrong);
+        }
+        return;
+      }
+
       const fig = e.target.closest('[data-zoom-src]');
       if (fig) openLightbox(fig.dataset.zoomSrc, fig.dataset.zoomCap);
     });

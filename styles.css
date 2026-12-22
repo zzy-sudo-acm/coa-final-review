@@ -21,6 +21,8 @@
 
   --hot: #C24E19;
   --hot-soft: #FDEFE7;
+  --err: #C43B3B;
+  --err-soft: #FDEEEE;
   --warn: #B07219;
   --warn-soft: #FEF6E5;
 
@@ -58,6 +60,8 @@
 
   --hot: #F08A51;
   --hot-soft: rgba(240, 138, 81, 0.14);
+  --err: #F26E6E;
+  --err-soft: rgba(242, 110, 110, 0.14);
   --warn: #E8B14A;
   --warn-soft: rgba(232, 177, 74, 0.14);
 
@@ -257,10 +261,44 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   font-weight: 600;
 }
 
+.nav-top-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
 .chapter-link-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.wrong-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--err);
+  opacity: 0.78;
+  flex-shrink: 0;
+}
+
+.chapter-link.wrong-link.active {
+  background: var(--err-soft);
+  color: var(--err);
+}
+
+.chapter-link.wrong-link.active .chapter-link-count {
+  background: var(--surface);
+  color: var(--err);
+}
+
+.chapter-link-count.has-wrong {
+  background: var(--err-soft);
+  color: var(--err);
+  font-weight: 600;
 }
 
 .chapter-link-count {
@@ -535,6 +573,26 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   line-height: 1.35;
 }
 
+.chapter-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.clear-wrong-btn {
+  font-size: 12px;
+  color: var(--err);
+  background: var(--err-soft);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  transition: opacity 150ms ease;
+}
+
+.clear-wrong-btn:hover {
+  opacity: 0.85;
+}
+
 .chapter-count {
   font-family: var(--font-mono);
   font-size: 13px;
@@ -554,6 +612,11 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   border-radius: var(--radius-lg);
   padding: 19px 22px;
   box-shadow: var(--shadow-sm);
+  transition: border-color 180ms ease;
+}
+
+.q-card.is-wrong {
+  border-left: 3.5px solid var(--err);
 }
 
 .q-card.flash-highlight {
@@ -568,11 +631,10 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 
 .q-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 11px;
+  gap: 10px;
+  margin-bottom: 6px;
 }
 
 .q-tags {
@@ -580,6 +642,49 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+.wrong-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 150ms ease;
+}
+
+.wrong-btn:hover {
+  border-color: var(--err);
+  color: var(--err);
+  background: var(--err-soft);
+}
+
+.wrong-btn.active {
+  border-color: var(--err);
+  background: var(--err-soft);
+  color: var(--err);
+  font-weight: 600;
+}
+
+.badge-ch {
+  background: var(--surface-soft);
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+.q-source {
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+  margin-bottom: 10px;
 }
 
 .q-id {
@@ -613,12 +718,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 .badge-merged {
   background: var(--warn-soft);
   color: var(--warn);
-}
-
-.q-source {
-  font-size: 12px;
-  color: var(--ink-muted);
-  line-height: 1.45;
 }
 
 /* Stem */

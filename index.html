@@ -8,7 +8,7 @@
   <title>计算机组成原理 · 期末原题汇编</title>
   <meta name="description" content="计算机组成原理期末原题：按 7 大章节分类、去重整理（324 → 316 题），保留全部原题与配图，适配桌面与手机浏览。">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -41,10 +41,16 @@
       </div>
 
       <nav class="sidebar-scroll" aria-label="按章节浏览">
-        <button class="chapter-link active" data-chapter="all" id="navAllBtn">
-          <span class="chapter-link-title">全部题目</span>
-          <span class="chapter-link-count" id="navAllCount">316</span>
-        </button>
+        <div class="nav-top-group">
+          <button class="chapter-link active" data-chapter="all" id="navAllBtn">
+            <span class="chapter-link-title">全部题目</span>
+            <span class="chapter-link-count" id="navAllCount">316</span>
+          </button>
+          <button class="chapter-link wrong-link" data-chapter="wrong" id="navWrongBtn">
+            <span class="chapter-link-title"><span class="wrong-dot" aria-hidden="true"></span>错题本</span>
+            <span class="chapter-link-count wrong-count" id="navWrongCount">0</span>
+          </button>
+        </div>
 
         <div class="nav-divider" role="separator"></div>
         <div class="nav-label">按章节分类</div>
@@ -105,7 +111,10 @@
       <main class="main-stage">
         <div class="chapter-header">
           <h1 id="chapterTitle" class="chapter-title">全部题目</h1>
-          <span id="visibleCount" class="chapter-count">316 题</span>
+          <div class="chapter-header-right">
+            <button id="clearWrongBtn" class="clear-wrong-btn" hidden>清空错题本</button>
+            <span id="visibleCount" class="chapter-count">316 题</span>
+          </div>
         </div>
 
         <div id="cardsContainer" class="cards-container" aria-live="polite">
@@ -118,7 +127,7 @@
         </div>
 
         <div id="emptyState" class="state-box" hidden>
-          <p class="empty-msg">当前条件下没有匹配的题目</p>
+          <p id="emptyMsg" class="empty-msg">当前条件下没有匹配的题目</p>
           <button id="resetBtn" class="reset-btn">重置筛选</button>
         </div>
       </main>
@@ -156,6 +165,6 @@
   </div>
 
   <script src="data/questions.js?v=2" defer></script>
-  <script src="app.js?v=2" defer></script>
+  <script src="app.js?v=3" defer></script>
 </body>
 </html>
