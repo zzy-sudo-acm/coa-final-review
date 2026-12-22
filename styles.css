@@ -90,7 +90,7 @@ body {
   overflow-x: hidden;
 }
 
-button, input {
+button, input, textarea {
   font: inherit;
   color: inherit;
 }
@@ -720,6 +720,11 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   color: var(--warn);
 }
 
+.badge-saved {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 /* Stem */
 .q-stem {
   font-size: 15.5px;
@@ -879,6 +884,186 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   font-size: 12.5px;
   color: var(--ink-secondary);
   line-height: 1.6;
+}
+
+/* User Saved Answer Box (填空 & 解答题) */
+.ans-section {
+  margin-top: 13px;
+}
+
+.ans-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  transition: all 150ms ease;
+}
+
+.ans-add-btn:hover {
+  border-color: var(--accent);
+  border-style: solid;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ans-editor {
+  padding: 12px 13px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.ans-textarea {
+  width: 100%;
+  min-height: 62px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14.5px;
+  line-height: 1.68;
+  resize: vertical;
+  display: block;
+}
+
+.ans-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.ans-textarea::placeholder {
+  color: var(--ink-muted);
+}
+
+.ans-editor-bar {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ans-status {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.ans-editor-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ans-btn {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 150ms ease;
+}
+
+.ans-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.ans-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+.ans-btn.primary:hover {
+  opacity: 0.9;
+}
+
+.ans-btn.danger:hover {
+  border-color: var(--err);
+  color: var(--err);
+  background: var(--err-soft);
+}
+
+.ans-saved-box {
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+}
+
+.ans-saved-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ans-saved-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.ans-saved-acts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ans-mini-btn {
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  transition: all 140ms ease;
+}
+
+.ans-mini-btn:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.ans-mini-btn.danger:hover {
+  background: var(--err-soft);
+  color: var(--err);
+}
+
+.ans-saved-body {
+  font-size: 14.5px;
+  line-height: 1.72;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ans-masked {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  font-size: 13px;
+  text-align: center;
+  transition: all 150ms ease;
+}
+
+.ans-masked:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 /* Quiet Collapsible Original Versions Comparison */

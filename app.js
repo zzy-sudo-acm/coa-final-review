@@ -3,6 +3,7 @@
 (() => {
   const PREF_KEY = 'coa_minimal_prefs_v2';
   const PAGE_SIZE = 32;
+  const ANSWERABLE_KINDS = new Set(['填空', '简答', '综合', '名词', '实践']);
 
   let DB = null;
   let CH_MAP = new Map();
@@ -15,10 +16,13 @@
     query: '',
     renderLimit: PAGE_SIZE,
     filtered: [],
+    editingAnswers: new Set(),
+    hiddenAnswers: new Set(),
   };
 
   let prefs = loadPrefs();
   if (!prefs.wrong || typeof prefs.wrong !== 'object') prefs.wrong = {};
+  if (!prefs.answers || typeof prefs.answers !== 'object') prefs.answers = {};
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -216,13 +220,87 @@
       }
       if (state.kind !== 'all' && q.kind !== state.kind) return false;
       if (state.circledOnly && !q.circled) return false;
-      if (key && !q._search.includes(key)) return false;
+      if (key) {
+        const saved = prefs.answers[q.id] ? normSearch(prefs.answers[q.id]) : '';
+        if (!q._search.includes(key) && !saved.includes(key)) return false;
+      }
       return true;
     });
   }
 
+  function renderAnswerSection(q) {
+    if (!ANSWERABLE_KINDS.has(q.kind)) return '';
+    const saved = (prefs.answers[q.id] || '').trim();
+    const isEditing = state.editingAnswers.has(q.id);
+    const isHidden = state.hiddenAnswers.has(q.id);
+
+    if (isEditing) {
+      const rows = q.kind === '填空' ? 2 : 4;
+      const rawVal = prefs.answers[q.id] || '';
+      return `
+        <div class="ans-section" data-ans-box="${escHtml(q.id)}">
+          <div class="ans-editor">
+            <textarea class="ans-textarea" data-ans-input="${escHtml(q.id)}" rows="${rows}" placeholder="${q.kind === '填空' ? '输入填空答案…' : '输入你的解答过程或答案要点…'}">${escHtml(rawVal)}</textarea>
+            <div class="ans-editor-bar">
+              <span class="ans-status" data-ans-status="${escHtml(q.id)}">输入自动保存 · Ctrl+Enter 完成</span>
+              <div class="ans-editor-btns">
+                ${rawVal ? `<button class="ans-btn danger" data-ans-delete="${escHtml(q.id)}">清空</button>` : ''}
+                <button class="ans-btn primary" data-ans-save="${escHtml(q.id)}">保存</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (saved) {
+      return `
+        <div class="ans-section" data-ans-box="${escHtml(q.id)}">
+          <div class="ans-saved-box">
+            <div class="ans-saved-head">
+              <span class="ans-saved-label">我的答案</span>
+              <div class="ans-saved-acts">
+                <button class="ans-mini-btn" data-ans-mask="${escHtml(q.id)}">${isHidden ? '显示' : '遮住'}</button>
+                <button class="ans-mini-btn" data-ans-edit="${escHtml(q.id)}">编辑</button>
+                <button class="ans-mini-btn danger" data-ans-delete="${escHtml(q.id)}">删除</button>
+              </div>
+            </div>
+            ${isHidden
+              ? `<button class="ans-masked" data-ans-mask="${escHtml(q.id)}">已遮住答案 · 点击显示</button>`
+              : `<div class="ans-saved-body">${escHtml(prefs.answers[q.id])}</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="ans-section" data-ans-box="${escHtml(q.id)}">
+        <button class="ans-add-btn" data-ans-edit="${escHtml(q.id)}">✎ 存答案</button>
+      </div>
+    `;
+  }
+
+  function rerenderCard(qid, focusTextarea = false) {
+    const q = Q_MAP.get(qid);
+    if (!q) return;
+    const node = $(`[data-card-id="${CSS.escape(qid)}"]`, els.cardsContainer);
+    if (!node) return;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = renderCard(q).trim();
+    const fresh = tmp.firstElementChild;
+    node.replaceWith(fresh);
+    if (focusTextarea) {
+      const ta = $(`[data-ans-input="${CSS.escape(qid)}"]`, fresh);
+      if (ta) {
+        ta.focus();
+        ta.selectionStart = ta.selectionEnd = ta.value.length;
+      }
+    }
+  }
+
   function renderCard(q) {
     const isWrong = !!prefs.wrong[q.id];
+    const hasSavedAns = ANSWERABLE_KINDS.has(q.kind) && Boolean((prefs.answers[q.id] || '').trim());
     const ch = CH_MAP.get(q.chapterId);
     const tags = [
       `<span class="q-id">${escHtml(q.id)}</span>`,
@@ -234,6 +312,9 @@
     if (q.circled) tags.push(`<span class="badge badge-circled">老师圈画</span>`);
     if (q.mergedDuplicates && q.mergedDuplicates.length) {
       tags.push(`<span class="badge badge-merged">已去重 +${q.mergedDuplicates.length}</span>`);
+    }
+    if (hasSavedAns) {
+      tags.push(`<span class="badge badge-saved">已存答案</span>`);
     }
 
     const tablesHtml = (q.tables || []).map((tb) => `
@@ -301,6 +382,8 @@
       `;
     }
 
+    const answerHtml = renderAnswerSection(q);
+
     return `
       <article class="q-card${isWrong ? ' is-wrong' : ''}" data-card-id="${escHtml(q.id)}">
         <div class="q-head">
@@ -314,6 +397,7 @@
         ${tablesHtml}
         ${mediaHtml}
         ${optionsHtml}
+        ${answerHtml}
         ${noteHtml}
         ${origDetailsHtml}
       </article>
@@ -552,7 +636,7 @@
       applyTheme(next);
     });
 
-    // Card interactions: toggle wrong mark & zoom figures
+    // Card interactions: wrong mark, save/edit/mask/delete answers, zoom figures
     els.cardsContainer.addEventListener('click', (e) => {
       const wrongBtn = e.target.closest('[data-toggle-wrong]');
       if (wrongBtn) {
@@ -576,8 +660,79 @@
         return;
       }
 
+      const editBtn = e.target.closest('[data-ans-edit]');
+      if (editBtn) {
+        const qid = editBtn.dataset.ansEdit;
+        state.editingAnswers.add(qid);
+        state.hiddenAnswers.delete(qid);
+        rerenderCard(qid, true);
+        return;
+      }
+
+      const saveBtn = e.target.closest('[data-ans-save]');
+      if (saveBtn) {
+        const qid = saveBtn.dataset.ansSave;
+        const ta = $(`[data-ans-input="${CSS.escape(qid)}"]`, els.cardsContainer);
+        const val = ta ? ta.value.trim() : '';
+        if (val) prefs.answers[qid] = val;
+        else delete prefs.answers[qid];
+        savePrefs();
+        state.editingAnswers.delete(qid);
+        rerenderCard(qid);
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-ans-delete]');
+      if (delBtn) {
+        const qid = delBtn.dataset.ansDelete;
+        delete prefs.answers[qid];
+        savePrefs();
+        state.editingAnswers.delete(qid);
+        state.hiddenAnswers.delete(qid);
+        rerenderCard(qid);
+        return;
+      }
+
+      const maskBtn = e.target.closest('[data-ans-mask]');
+      if (maskBtn) {
+        const qid = maskBtn.dataset.ansMask;
+        if (state.hiddenAnswers.has(qid)) state.hiddenAnswers.delete(qid);
+        else state.hiddenAnswers.add(qid);
+        rerenderCard(qid);
+        return;
+      }
+
       const fig = e.target.closest('[data-zoom-src]');
       if (fig) openLightbox(fig.dataset.zoomSrc, fig.dataset.zoomCap);
+    });
+
+    // Auto-save answer as user types (debounced) & Ctrl/Cmd+Enter shortcut
+    const autoSaveTimers = new Map();
+    els.cardsContainer.addEventListener('input', (e) => {
+      const ta = e.target.closest('[data-ans-input]');
+      if (!ta) return;
+      const qid = ta.dataset.ansInput;
+      clearTimeout(autoSaveTimers.get(qid));
+      const statusEl = $(`[data-ans-status="${CSS.escape(qid)}"]`, els.cardsContainer);
+      if (statusEl) statusEl.textContent = '保存中…';
+      autoSaveTimers.set(qid, setTimeout(() => {
+        const val = ta.value.trim();
+        if (val) prefs.answers[qid] = val;
+        else delete prefs.answers[qid];
+        savePrefs();
+        if (statusEl) statusEl.textContent = '已自动保存 ✓';
+      }, 300));
+    });
+
+    els.cardsContainer.addEventListener('keydown', (e) => {
+      const ta = e.target.closest('[data-ans-input]');
+      if (!ta) return;
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        const qid = ta.dataset.ansInput;
+        const btn = $(`[data-ans-save="${CSS.escape(qid)}"]`, els.cardsContainer);
+        if (btn) btn.click();
+      }
     });
 
     // Dedup modal
