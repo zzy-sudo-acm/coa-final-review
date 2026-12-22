@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6F5F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#10151B" media="(prefers-color-scheme: dark)">
+  <title>计算机组成原理 · 期末精编题库</title>
+  <meta name="description" content="计算机组成原理期末复习题库：老师圈画原题、群文件与学习通三源整合，按7大章节精准分类与透明去重，支持刷题、背题、纯原题模式与移动端自适应。">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Mobile Backdrop -->
+    <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+
+    <!-- Left Navigation Sidebar (Desktop Fixed / Mobile Slide-Over Drawer) -->
+    <aside id="sidebar" class="sidebar" aria-label="章节与学习导航">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+              <rect x="6" y="6" width="16" height="16" rx="3" stroke="currentColor" stroke-width="2"/>
+              <rect x="10.5" y="10.5" width="7" height="7" rx="1.2" fill="#E06D2B"/>
+              <path d="M10.5 2.5V6M17.5 2.5V6M10.5 22V25.5M17.5 22V25.5M2.5 10.5H6M2.5 17.5H6M22 10.5H25.5M22 17.5H25.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">计组期末精编</span>
+            <span class="brand-sub">324 原题 → 316 去重分类</span>
+          </div>
+        </div>
+        <button id="closeDrawerBtn" class="icon-btn mobile-only" aria-label="关闭目录" title="关闭">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- Mastery Overview Card -->
+        <div class="progress-card">
+          <div class="progress-card-top">
+            <span class="progress-label">总掌握进度</span>
+            <span id="sidebarProgressText" class="progress-value">0 / 316</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="sidebarProgressFill" class="progress-fill" style="width:0%"></div>
+          </div>
+          <div class="progress-metrics">
+            <span id="metricAccuracy">正确率 --</span>
+            <span class="dot">·</span>
+            <span id="metricWrong">错题 0</span>
+            <span class="dot">·</span>
+            <span id="metricFav">收藏 0</span>
+          </div>
+        </div>
+
+        <!-- Smart Collections -->
+        <div class="nav-section">
+          <div class="nav-section-title">智能题集</div>
+          <div class="nav-list" id="collectionNav">
+            <button class="nav-item active" data-collection="all">
+              <span class="nav-item-main"><span class="nav-ico">◈</span>全部题库</span>
+              <span class="nav-count" data-badge="all">316</span>
+            </button>
+            <button class="nav-item" data-collection="core">
+              <span class="nav-item-main"><span class="nav-ico hot">✦</span>必考焦点</span>
+              <span class="nav-count hot" data-badge="core">53</span>
+            </button>
+            <button class="nav-item" data-collection="circled">
+              <span class="nav-item-main"><span class="nav-ico hot">◎</span>老师圈画大题</span>
+              <span class="nav-count" data-badge="circled">35</span>
+            </button>
+            <button class="nav-item" data-collection="unmastered">
+              <span class="nav-item-main"><span class="nav-ico">○</span>待攻克（未掌握）</span>
+              <span class="nav-count" data-badge="unmastered">316</span>
+            </button>
+            <button class="nav-item" data-collection="wrong">
+              <span class="nav-item-main"><span class="nav-ico err">✕</span>我的错题本</span>
+              <span class="nav-count" data-badge="wrong">0</span>
+            </button>
+            <button class="nav-item" data-collection="fav">
+              <span class="nav-item-main"><span class="nav-ico warn">★</span>星标收藏</span>
+              <span class="nav-count" data-badge="fav">0</span>
+            </button>
+            <button class="nav-item" data-collection="errata">
+              <span class="nav-item-main"><span class="nav-ico info">!</span>勘误与审题提醒</span>
+              <span class="nav-count" data-badge="errata">10</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 7 Chapters Navigation -->
+        <div class="nav-section">
+          <div class="nav-section-title">按章节复习</div>
+          <div class="chapter-nav" id="chapterNav"></div>
+        </div>
+
+        <!-- Exam Tools -->
+        <div class="nav-section">
+          <div class="nav-section-title">考前工具箱</div>
+          <div class="nav-list">
+            <button class="nav-item tool-btn" data-modal="focus652">
+              <span class="nav-item-main"><span class="nav-ico accent">◫</span>6.5.2 硬布线专题</span>
+              <span class="nav-tag">重点</span>
+            </button>
+            <button class="nav-item tool-btn" data-modal="cheatsheet">
+              <span class="nav-item-main"><span class="nav-ico accent">⚡</span>高频公式速记卡</span>
+              <span class="nav-tag">7章</span>
+            </button>
+            <button class="nav-item tool-btn" data-modal="dedup">
+              <span class="nav-item-main"><span class="nav-ico accent">⇄</span>去重与原题审计</span>
+              <span class="nav-tag">−8</span>
+            </button>
+            <button class="nav-item tool-btn" data-modal="backup">
+              <span class="nav-item-main"><span class="nav-ico">⇅</span>学习进度备份</span>
+              <span class="nav-tag">本地</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="main-wrap">
+      <!-- Sticky Topbar -->
+      <header class="topbar">
+        <div class="topbar-row">
+          <!-- Mobile Chapter Drawer Trigger -->
+          <button id="openDrawerBtn" class="drawer-trigger mobile-only" aria-label="打开章节目录">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h12"/></svg>
+            <span id="mobileChapterLabel" class="drawer-trigger-text">全部题库</span>
+          </button>
+
+          <!-- Search Box -->
+          <div class="search-box" id="searchBox">
+            <svg class="search-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="search" id="searchInput" placeholder="搜原题、题号（如 Q011 / 填空9 / 4.9）、考点…" autocomplete="off" aria-label="搜索题目">
+            <button id="clearSearchBtn" class="search-clear" hidden aria-label="清空搜索">×</button>
+          </div>
+
+          <!-- Topbar Right Controls -->
+          <div class="topbar-actions">
+            <!-- Study Mode Switcher -->
+            <div class="segmented" role="group" aria-label="学习模式" id="studyModeGroup">
+              <button class="seg-btn active" data-mode="quiz" title="点击作答，隐藏解析">刷题</button>
+              <button class="seg-btn" data-mode="study" title="展开全部答案与精析">背题</button>
+              <button class="seg-btn" data-mode="original" title="纯净原题卷面，无干扰">原题</button>
+            </div>
+
+            <!-- Focus / List View Switcher -->
+            <button id="viewModeBtn" class="pill-btn desktop-flex" title="切换单题沉浸模式">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 12h6"/></svg>
+              <span id="viewModeLabel">沉浸单题</span>
+            </button>
+
+            <!-- Theme Toggle -->
+            <button id="themeToggleBtn" class="icon-btn" aria-label="切换浅色或深色主题" title="切换深浅主题">
+              <svg id="themeIconSun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <svg id="themeIconMoon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" hidden><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Secondary Filter Strip (Scrollable on Mobile) -->
+        <div class="filter-strip">
+          <div class="kind-pills" id="kindPills" role="tablist" aria-label="题型筛选">
+            <button class="chip active" data-kind="all">全部题型</button>
+            <button class="chip" data-kind="单选">单选</button>
+            <button class="chip" data-kind="判断">判断</button>
+            <button class="chip" data-kind="填空">填空</button>
+            <button class="chip" data-kind="综合">综合</button>
+            <button class="chip" data-kind="简答">简答</button>
+            <button class="chip" data-kind="名词">名词</button>
+            <button class="chip" data-kind="实践">实践</button>
+          </div>
+          <div class="filter-extras">
+            <button id="sourceFilterBtn" class="chip subtle" data-source="all" title="按来源筛选">来源：全部</button>
+            <button id="shuffleBtn" class="chip subtle" title="随机打乱当前列表顺序">⇄ 乱序</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Stage -->
+      <main id="mainStage" class="main-stage">
+        <!-- Context Hero Header -->
+        <section id="contextHero" class="context-hero">
+          <div class="hero-top">
+            <div>
+              <div id="heroKicker" class="hero-kicker">计算机组成原理 · 期末精编</div>
+              <h1 id="heroTitle" class="hero-title">全部题库</h1>
+            </div>
+            <div class="hero-stats">
+              <div class="hero-stat-pill">
+                <strong id="visibleCount">316</strong>
+                <span>当前题数</span>
+              </div>
+              <div class="hero-stat-pill accent">
+                <strong id="visibleMastered">0</strong>
+                <span>已掌握</span>
+              </div>
+            </div>
+          </div>
+          <p id="heroDesc" class="hero-desc">融合老师圈画教材原题、群文件复习题与学习通 80 题，合并 8 组完全重复题并按 7 大章节重新归类，支持原题多版本溯源与变式直达。</p>
+          <!-- Dynamic Subtopic Filter Row -->
+          <div id="subtopicBar" class="subtopic-bar" hidden></div>
+          <!-- Active Filter Summary / Reset -->
+          <div id="activeFiltersBar" class="active-filters-bar" hidden>
+            <span id="activeFiltersText"></span>
+            <button id="resetFiltersBtn" class="text-link">重置筛选</button>
+          </div>
+        </section>
+
+        <!-- Focus Single-Card Navigation Bar (Only in Focus Mode) -->
+        <div id="focusBar" class="focus-bar" hidden>
+          <div class="focus-bar-left">
+            <span id="focusCounter" class="focus-counter">1 / 316</span>
+            <span class="focus-hint desktop-only">快捷键：← → 切题 · A~D 作答 · Space 解析 · M 掌握</span>
+          </div>
+          <div class="focus-bar-actions">
+            <button id="focusPrevBtn" class="pill-btn">← 上一题</button>
+            <button id="focusNextBtn" class="pill-btn primary">下一题 →</button>
+            <button id="exitFocusBtn" class="pill-btn">返回列表</button>
+          </div>
+        </div>
+
+        <!-- Question Cards Container -->
+        <div id="cardsContainer" class="cards-container" aria-live="polite">
+          <div class="loading-state">正在加载 316 道精编原题…</div>
+        </div>
+
+        <!-- Load More Trigger (List Mode Pagination) -->
+        <div id="loadMoreWrap" class="load-more-wrap" hidden>
+          <button id="loadMoreBtn" class="load-more-btn">加载更多题目</button>
+          <span id="loadMoreMeta" class="load-more-meta"></span>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state" hidden>
+          <div class="empty-ico">◌</div>
+          <h3 id="emptyTitle">当前筛选条件下没有题目</h3>
+          <p id="emptyDesc">试试切换其他题型、章节或清空搜索关键词。</p>
+          <button id="emptyResetBtn" class="pill-btn primary">查看全部题目</button>
+        </div>
+
+        <footer class="site-footer">
+          <p>原始题源 324 条（教材圈画 + 群文件 + 学习通）· 精准去重保留 316 道独立考题 · 所有原题与配图完整留存</p>
+          <p class="footer-note">答题记录、错题本与收藏仅保存在当前浏览器本地，支持随时导出 JSON 备份。期末高分通过！</p>
+        </footer>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Floating Action Bar -->
+    <nav class="mobile-dock mobile-only" aria-label="快捷工具栏">
+      <button class="dock-btn" id="dockFocusBtn">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 12h6"/></svg>
+        <span id="dockFocusLabel">沉浸刷题</span>
+      </button>
+      <button class="dock-btn" data-modal="cheatsheet">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>公式速记</span>
+      </button>
+      <button class="dock-btn" data-modal="focus652">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
+        <span>6.5.2专题</span>
+      </button>
+      <button class="dock-btn" data-modal="dedup">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 3l4 4-4 4M3 7h18M7 21l-4-4 4-4M21 17H3"/></svg>
+        <span>去重日志</span>
+      </button>
+      <button class="dock-btn" id="dockTopBtn">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        <span>顶部</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Reusable Dialog Modal (6.5.2 Focus / Cheat Sheet / Dedup Audit / Backup) -->
+  <div id="modalOverlay" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <span id="modalKicker" class="modal-kicker"></span>
+          <h2 id="modalTitle" class="modal-title"></h2>
+        </div>
+        <button id="modalCloseBtn" class="icon-btn" aria-label="关闭窗口">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox for Circuit Diagrams & Tables -->
+  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="查看高清原图">
+    <button id="lightboxClose" class="lightbox-close" aria-label="关闭大图">×</button>
+    <div class="lightbox-content">
+      <img id="lightboxImg" src="" alt="原题高清图">
+      <div id="lightboxCaption" class="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

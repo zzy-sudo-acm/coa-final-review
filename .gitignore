@@ -1,0 +1,10 @@
+# Original raw zip archive (kept locally, not deployed to GitHub Pages)
+*.zip
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
+*.pyc
