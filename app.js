@@ -541,9 +541,13 @@
     bindEvents();
 
     try {
-      const res = await fetch('data/questions.json', { cache: 'no-cache' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      DB = await res.json();
+      if (window.COA_DATA) {
+        DB = window.COA_DATA;
+      } else {
+        const res = await fetch('data/questions.json?v=2', { cache: 'no-cache' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        DB = await res.json();
+      }
 
       for (const ch of DB.chapters) CH_MAP.set(ch.id, ch);
       for (const q of DB.questions) {
