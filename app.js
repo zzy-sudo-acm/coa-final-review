@@ -3,6 +3,7 @@
 (() => {
   const PREF_KEY = 'coa_minimal_prefs_v2';
   const PAGE_SIZE = 32;
+  const CHOICES_TITLE = '选择题练习';
   const ANSWERABLE_KINDS = new Set(['填空', '简答', '综合', '名词', '实践']);
 
   let DB = null;
@@ -10,7 +11,7 @@
   let Q_MAP = new Map();
 
   const state = {
-    chapterId: 'all', // 'all' | 'wrong' | 'ch1'..'ch7'
+    chapterId: 'all', // 'all' | 'choices' | 'wrong' | 'ch1'..'ch7'
     kind: 'all',
     circledOnly: false,
     query: '',
@@ -23,6 +24,7 @@
   let prefs = loadPrefs();
   if (!prefs.wrong || typeof prefs.wrong !== 'object') prefs.wrong = {};
   if (!prefs.answers || typeof prefs.answers !== 'object') prefs.answers = {};
+  if (!prefs.choices || typeof prefs.choices !== 'object') prefs.choices = {};
   if (prefs.bookmark && typeof prefs.bookmark !== 'object') prefs.bookmark = null;
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -37,6 +39,8 @@
     toggleBtnLabel: $('#toggleBtnLabel'),
     navAllBtn: $('#navAllBtn'),
     navAllCount: $('#navAllCount'),
+    navChoicesBtn: $('#navChoicesBtn'),
+    navChoicesCount: $('#navChoicesCount'),
     navWrongBtn: $('#navWrongBtn'),
     navWrongCount: $('#navWrongCount'),
     navBookmarkBtn: $('#navBookmarkBtn'),
@@ -112,6 +116,8 @@
     if (isMobile()) {
       if (state.chapterId === 'all') {
         els.toggleBtnLabel.textContent = '全部章节';
+      } else if (state.chapterId === 'choices') {
+        els.toggleBtnLabel.textContent = CHOICES_TITLE;
       } else if (state.chapterId === 'wrong') {
         els.toggleBtnLabel.textContent = '错题本';
       } else {
@@ -144,10 +150,10 @@
       return;
     }
     const ch = CH_MAP.get(q.chapterId);
-    const scopeLabel = bm.chapterId === 'wrong'
-      ? '错题本'
-      : (ch ? `第 ${ch.num} 章` : '全部题目');
-    const kindSuffix = bm.kind && bm.kind !== 'all' ? ` · ${bm.kind}` : '';
+    let scopeLabel = ch ? `第 ${ch.num} 章` : '全部题目';
+    if (bm.chapterId === 'wrong') scopeLabel = '错题本';
+    if (bm.chapterId === 'choices') scopeLabel = CHOICES_TITLE;
+    const kindSuffix = bm.chapterId !== 'choices' && bm.kind && bm.kind !== 'all' ? ` · ${bm.kind}` : '';
     els.navBookmarkId.textContent = q.id;
     els.navBookmarkBtn.hidden = false;
     els.bookmarkBannerText.textContent = `上次书签：${scopeLabel}${kindSuffix} · ${q.id}`;
@@ -258,6 +264,7 @@
 
   function renderSidebarChapters() {
     els.navAllCount.textContent = DB.meta.totalCount;
+    els.navChoicesCount.textContent = DB.questions.filter((q) => q.kind === '单选').length;
     els.chapterList.innerHTML = DB.chapters.map((ch) => `
       <button class="chapter-link${state.chapterId === ch.id ? ' active' : ''}" data-chapter="${ch.id}">
         <span class="chapter-link-title">${escHtml(ch.short)}</span>
@@ -267,8 +274,13 @@
   }
 
   function syncSidebarActive() {
+    const isChoicesView = state.chapterId === 'choices';
     els.navAllBtn.classList.toggle('active', state.chapterId === 'all');
+    els.navChoicesBtn.classList.toggle('active', isChoicesView);
     els.navWrongBtn.classList.toggle('active', state.chapterId === 'wrong');
+    $$('[data-kind]', els.kindPills).forEach((btn) => {
+      btn.hidden = isChoicesView;
+    });
     $$('[data-chapter]', els.chapterList).forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.chapter === state.chapterId);
     });
@@ -278,13 +290,14 @@
 
   function getFiltered() {
     const key = normSearch(state.query);
+    const kind = state.chapterId === 'choices' ? '单选' : state.kind;
     return DB.questions.filter((q) => {
       if (state.chapterId === 'wrong') {
         if (!prefs.wrong[q.id]) return false;
-      } else if (state.chapterId !== 'all' && q.chapterId !== state.chapterId) {
+      } else if (CH_MAP.has(state.chapterId) && q.chapterId !== state.chapterId) {
         return false;
       }
-      if (state.kind !== 'all' && q.kind !== state.kind) return false;
+      if (kind !== 'all' && q.kind !== kind) return false;
       if (state.circledOnly && !q.circled) return false;
       if (key) {
         const saved = prefs.answers[q.id] ? normSearch(prefs.answers[q.id]) : '';
@@ -408,12 +421,17 @@
       </div>
     ` : '';
 
+    const selectedChoice = prefs.choices[q.id];
     const optionsHtml = q.options ? `
-      <ul class="q-options">
+      <fieldset class="q-options" aria-label="${escHtml(q.id)} 的选项">
         ${Object.entries(q.options).map(([k, v]) => `
-          <li class="q-opt"><span class="q-opt-key">${escHtml(k)}.</span><span>${escHtml(v)}</span></li>
+          <label class="q-opt">
+            <input type="radio" name="choice-${escHtml(q.id)}" value="${escHtml(k)}"${selectedChoice === k ? ' checked' : ''}>
+            <span class="q-opt-key">${escHtml(k)}.</span><span>${escHtml(v)}</span>
+          </label>
         `).join('')}
-      </ul>
+        <button type="button" class="ans-mini-btn q-opt-clear" data-clear-choice${selectedChoice ? '' : ' hidden'}>清空选择</button>
+      </fieldset>
     ` : '';
 
     const noteHtml = q.note ? `<div class="q-note">校注：${escHtml(q.note)}</div>` : '';
@@ -486,6 +504,8 @@
 
     if (state.chapterId === 'all') {
       els.chapterTitle.textContent = '全部题目';
+    } else if (state.chapterId === 'choices') {
+      els.chapterTitle.textContent = CHOICES_TITLE;
     } else if (isWrongView) {
       els.chapterTitle.textContent = '错题本';
     } else {
@@ -693,6 +713,7 @@
     };
 
     els.navAllBtn.addEventListener('click', () => selectChapter('all'));
+    els.navChoicesBtn.addEventListener('click', () => selectChapter('choices'));
     els.navWrongBtn.addEventListener('click', () => selectChapter('wrong'));
     els.navBookmarkBtn.addEventListener('click', jumpToBookmark);
     els.bookmarkBannerJump.addEventListener('click', jumpToBookmark);
@@ -759,7 +780,7 @@
 
     // Reset & Load More
     els.resetBtn.addEventListener('click', () => {
-      state.chapterId = 'all';
+      if (state.chapterId !== 'choices') state.chapterId = 'all';
       state.kind = 'all';
       state.circledOnly = false;
       state.query = '';
@@ -783,8 +804,29 @@
       applyTheme(next);
     });
 
-    // Card interactions: bookmark, wrong mark, save/edit/mask/delete answers, zoom figures
+    els.cardsContainer.addEventListener('change', (e) => {
+      const radio = e.target.closest('.q-opt input[type="radio"]');
+      if (!radio) return;
+      const { cardId } = radio.closest('.q-card').dataset;
+      prefs.choices[cardId] = radio.value;
+      savePrefs();
+      $('[data-clear-choice]', radio.closest('.q-options')).hidden = false;
+    });
+
+    // Card interactions: choices, bookmark, wrong mark, saved answers, zoom figures
     els.cardsContainer.addEventListener('click', (e) => {
+      const clearChoiceBtn = e.target.closest('[data-clear-choice]');
+      if (clearChoiceBtn) {
+        const { cardId } = clearChoiceBtn.closest('.q-card').dataset;
+        const selectedRadio = $('input:checked', clearChoiceBtn.closest('.q-options'));
+        selectedRadio.checked = false;
+        delete prefs.choices[cardId];
+        savePrefs();
+        clearChoiceBtn.hidden = true;
+        selectedRadio.focus();
+        return;
+      }
+
       const bmBtn = e.target.closest('[data-toggle-bookmark]');
       if (bmBtn) {
         const qid = bmBtn.dataset.toggleBookmark;

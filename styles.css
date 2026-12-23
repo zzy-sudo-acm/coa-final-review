@@ -918,11 +918,12 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   white-space: pre;
 }
 
-/* Original Options (Clean, distraction-free list) */
+/* Single-choice options */
 .q-options {
   margin: 12px 0 0;
   padding: 0;
-  list-style: none;
+  border: 0;
+  min-inline-size: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -932,10 +933,30 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   display: flex;
   align-items: baseline;
   gap: 9px;
-  padding: 4px 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   font-size: 15px;
   line-height: 1.65;
   color: var(--ink);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.q-opt:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+}
+
+.q-opt:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.q-opt input {
+  margin: 0;
+  accent-color: var(--accent);
+  flex-shrink: 0;
 }
 
 .q-opt-key {
@@ -944,6 +965,10 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   font-weight: 600;
   color: var(--accent);
   flex-shrink: 0;
+}
+
+.q-opt-clear {
+  align-self: flex-start;
 }
 
 /* Structured Tables */
