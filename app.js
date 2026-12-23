@@ -25,6 +25,7 @@
   if (!prefs.wrong || typeof prefs.wrong !== 'object') prefs.wrong = {};
   if (!prefs.answers || typeof prefs.answers !== 'object') prefs.answers = {};
   if (!prefs.choices || typeof prefs.choices !== 'object') prefs.choices = {};
+  if (!prefs.submittedChoices || typeof prefs.submittedChoices !== 'object') prefs.submittedChoices = {};
   if (prefs.bookmark && typeof prefs.bookmark !== 'object') prefs.bookmark = null;
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -367,6 +368,7 @@
     const tmp = document.createElement('div');
     tmp.innerHTML = renderCard(q).trim();
     const fresh = tmp.firstElementChild;
+    if ($('.orig-details[open]', node)) $('.orig-details', fresh).open = true;
     node.replaceWith(fresh);
     if (focusTextarea) {
       const ta = $(`[data-ans-input="${CSS.escape(qid)}"]`, fresh);
@@ -375,6 +377,43 @@
         ta.selectionStart = ta.selectionEnd = ta.value.length;
       }
     }
+    return fresh;
+  }
+
+  function renderChoiceSection(q) {
+    if (!q.options) return '';
+    const submittedChoice = prefs.submittedChoices[q.id];
+    const selectedChoice = submittedChoice || prefs.choices[q.id];
+    const isCorrect = submittedChoice === q.correctChoice;
+    const resultHtml = submittedChoice ? `
+      <p class="q-choice-result ${isCorrect ? 'is-correct' : 'is-incorrect'}" data-choice-result tabindex="-1">
+        <strong>${isCorrect ? '回答正确' : '回答错误'}</strong>
+        <span>正确答案 ${escHtml(q.correctChoice)}. ${escHtml(q.options[q.correctChoice])}</span>
+      </p>
+    ` : '';
+
+    return `
+      <div class="q-choice-section">
+        <fieldset class="q-options" aria-label="${escHtml(q.id)} 的选项"${submittedChoice ? ' disabled' : ''}>
+          ${Object.entries(q.options).map(([key, value]) => {
+            let resultClass = '';
+            if (submittedChoice && key === q.correctChoice) resultClass = ' is-correct';
+            else if (key === submittedChoice) resultClass = ' is-incorrect';
+            return `
+              <label class="q-opt${resultClass}">
+                <input type="radio" name="choice-${escHtml(q.id)}" value="${escHtml(key)}"${selectedChoice === key ? ' checked' : ''}>
+                <span class="q-opt-key">${escHtml(key)}.</span><span>${escHtml(value)}</span>
+              </label>
+            `;
+          }).join('')}
+        </fieldset>
+        ${resultHtml}
+        <div class="q-choice-actions">
+          ${submittedChoice ? '' : `<button type="button" class="ans-btn primary q-choice-submit" data-submit-choice${selectedChoice ? '' : ' disabled'}>提交答案</button>`}
+          <button type="button" class="ans-btn" data-reset-choice${selectedChoice ? '' : ' hidden'}>${submittedChoice ? '重做' : '清空选择'}</button>
+        </div>
+      </div>
+    `;
   }
 
   function renderCard(q) {
@@ -419,19 +458,6 @@
           </figure>
         `).join('')}
       </div>
-    ` : '';
-
-    const selectedChoice = prefs.choices[q.id];
-    const optionsHtml = q.options ? `
-      <fieldset class="q-options" aria-label="${escHtml(q.id)} 的选项">
-        ${Object.entries(q.options).map(([k, v]) => `
-          <label class="q-opt">
-            <input type="radio" name="choice-${escHtml(q.id)}" value="${escHtml(k)}"${selectedChoice === k ? ' checked' : ''}>
-            <span class="q-opt-key">${escHtml(k)}.</span><span>${escHtml(v)}</span>
-          </label>
-        `).join('')}
-        <button type="button" class="ans-mini-btn q-opt-clear" data-clear-choice${selectedChoice ? '' : ' hidden'}>清空选择</button>
-      </fieldset>
     ` : '';
 
     const noteHtml = q.note ? `<div class="q-note">校注：${escHtml(q.note)}</div>` : '';
@@ -489,7 +515,7 @@
         <div class="q-stem">${formatStemHtml(q.stem)}</div>
         ${tablesHtml}
         ${mediaHtml}
-        ${optionsHtml}
+        ${renderChoiceSection(q)}
         ${answerHtml}
         ${noteHtml}
         ${origDetailsHtml}
@@ -810,20 +836,33 @@
       const { cardId } = radio.closest('.q-card').dataset;
       prefs.choices[cardId] = radio.value;
       savePrefs();
-      $('[data-clear-choice]', radio.closest('.q-options')).hidden = false;
+      const section = radio.closest('.q-choice-section');
+      $('[data-submit-choice]', section).disabled = false;
+      $('[data-reset-choice]', section).hidden = false;
     });
 
     // Card interactions: choices, bookmark, wrong mark, saved answers, zoom figures
     els.cardsContainer.addEventListener('click', (e) => {
-      const clearChoiceBtn = e.target.closest('[data-clear-choice]');
-      if (clearChoiceBtn) {
-        const { cardId } = clearChoiceBtn.closest('.q-card').dataset;
-        const selectedRadio = $('input:checked', clearChoiceBtn.closest('.q-options'));
-        selectedRadio.checked = false;
+      const choiceAction = e.target.closest('[data-submit-choice], [data-reset-choice]');
+      if (choiceAction) {
+        const { cardId } = choiceAction.closest('.q-card').dataset;
+        const isSubmit = choiceAction.hasAttribute('data-submit-choice');
+        if (isSubmit) {
+          const { correctChoice } = Q_MAP.get(cardId);
+          const selectedChoice = prefs.choices[cardId];
+          if (!correctChoice || !selectedChoice) return;
+          prefs.submittedChoices[cardId] = selectedChoice;
+          if (selectedChoice !== correctChoice) {
+            prefs.wrong[cardId] = true;
+            updateWrongBadge();
+          }
+        } else {
+          delete prefs.submittedChoices[cardId];
+        }
         delete prefs.choices[cardId];
         savePrefs();
-        clearChoiceBtn.hidden = true;
-        selectedRadio.focus();
+        const card = rerenderCard(cardId);
+        $(isSubmit ? '[data-choice-result]' : '.q-opt input', card).focus({ preventScroll: true });
         return;
       }
 
@@ -999,7 +1038,7 @@
       if (window.COA_DATA) {
         DB = window.COA_DATA;
       } else {
-        const res = await fetch('data/questions.json?v=2', { cache: 'no-cache' });
+        const res = await fetch('data/questions.json?v=3', { cache: 'no-cache' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         DB = await res.json();
       }

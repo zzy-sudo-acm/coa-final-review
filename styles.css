@@ -943,7 +943,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.q-opt:hover {
+:where(.q-options:not(:disabled)) .q-opt:hover {
   border-color: var(--border-strong);
   background: var(--surface-subtle);
 }
@@ -951,6 +951,20 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 .q-opt:has(input:checked) {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.q-options:disabled .q-opt {
+  cursor: default;
+}
+
+.q-opt.is-correct {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.q-opt.is-incorrect {
+  border-color: var(--err);
+  background: var(--err-soft);
 }
 
 .q-opt input {
@@ -967,8 +981,32 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   flex-shrink: 0;
 }
 
-.q-opt-clear {
-  align-self: flex-start;
+.q-choice-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.q-choice-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 9px 0 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13.5px;
+}
+
+.q-choice-result.is-incorrect {
+  background: var(--err-soft);
+  color: var(--err);
+}
+
+.q-choice-result span {
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 /* Structured Tables */
@@ -1173,6 +1211,19 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 
 .ans-btn.primary:hover {
   opacity: 0.9;
+}
+
+.ans-btn.q-choice-submit {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ans-btn.q-choice-submit:disabled {
+  color: var(--ink-secondary);
+  border-color: var(--border);
+  background: var(--surface-subtle);
+  cursor: default;
+  opacity: 1;
 }
 
 .ans-btn.danger:hover {
