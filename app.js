@@ -524,6 +524,7 @@
   }
 
   function render() {
+    if (!DB) return;
     state.filtered = getFiltered();
     const total = state.filtered.length;
     const isWrongView = state.chapterId === 'wrong';
