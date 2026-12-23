@@ -918,7 +918,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   white-space: pre;
 }
 
-/* Single-choice options */
+/* Single-choice and true/false options */
 .q-options {
   margin: 12px 0 0;
   padding: 0;
@@ -927,6 +927,12 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+
+.q-options.is-judge {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .q-opt {
@@ -948,7 +954,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   background: var(--surface-subtle);
 }
 
-.q-opt:has(input:checked) {
+:where(.q-options:not(:disabled)) .q-opt:has(input:checked) {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
@@ -965,6 +971,14 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 .q-opt.is-incorrect {
   border-color: var(--err);
   background: var(--err-soft);
+}
+
+.q-opt.is-incorrect input {
+  accent-color: var(--err);
+}
+
+.q-opt.is-incorrect .q-opt-key {
+  color: var(--err);
 }
 
 .q-opt input {

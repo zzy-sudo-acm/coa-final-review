@@ -3,7 +3,8 @@
 (() => {
   const PREF_KEY = 'coa_minimal_prefs_v2';
   const PAGE_SIZE = 32;
-  const CHOICES_TITLE = '选择题练习';
+  const CHOICES_TITLE = '选择/判断练习';
+  const CHOICE_PRACTICE_KINDS = new Set(['单选', '判断']);
   const ANSWERABLE_KINDS = new Set(['填空', '简答', '综合', '名词', '实践']);
 
   let DB = null;
@@ -154,7 +155,8 @@
     let scopeLabel = ch ? `第 ${ch.num} 章` : '全部题目';
     if (bm.chapterId === 'wrong') scopeLabel = '错题本';
     if (bm.chapterId === 'choices') scopeLabel = CHOICES_TITLE;
-    const kindSuffix = bm.chapterId !== 'choices' && bm.kind && bm.kind !== 'all' ? ` · ${bm.kind}` : '';
+    const showKindSuffix = bm.kind && bm.kind !== 'all' && (bm.chapterId !== 'choices' || CHOICE_PRACTICE_KINDS.has(bm.kind));
+    const kindSuffix = showKindSuffix ? ` · ${bm.kind}` : '';
     els.navBookmarkId.textContent = q.id;
     els.navBookmarkBtn.hidden = false;
     els.bookmarkBannerText.textContent = `上次书签：${scopeLabel}${kindSuffix} · ${q.id}`;
@@ -265,7 +267,7 @@
 
   function renderSidebarChapters() {
     els.navAllCount.textContent = DB.meta.totalCount;
-    els.navChoicesCount.textContent = DB.questions.filter((q) => q.kind === '单选').length;
+    els.navChoicesCount.textContent = DB.questions.filter((q) => CHOICE_PRACTICE_KINDS.has(q.kind)).length;
     els.chapterList.innerHTML = DB.chapters.map((ch) => `
       <button class="chapter-link${state.chapterId === ch.id ? ' active' : ''}" data-chapter="${ch.id}">
         <span class="chapter-link-title">${escHtml(ch.short)}</span>
@@ -280,8 +282,12 @@
     els.navChoicesBtn.classList.toggle('active', isChoicesView);
     els.navWrongBtn.classList.toggle('active', state.chapterId === 'wrong');
     $$('[data-kind]', els.kindPills).forEach((btn) => {
-      btn.hidden = isChoicesView;
+      const k = btn.dataset.kind;
+      btn.hidden = isChoicesView && k !== 'all' && !CHOICE_PRACTICE_KINDS.has(k);
+      btn.classList.toggle('active', k === state.kind);
     });
+    els.circledOnlyBtn.hidden = isChoicesView;
+    els.circledOnlyBtn.classList.toggle('active', state.circledOnly);
     $$('[data-chapter]', els.chapterList).forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.chapter === state.chapterId);
     });
@@ -291,15 +297,20 @@
 
   function getFiltered() {
     const key = normSearch(state.query);
-    const kind = state.chapterId === 'choices' ? '单选' : state.kind;
+    const isChoicesView = state.chapterId === 'choices';
     return DB.questions.filter((q) => {
       if (state.chapterId === 'wrong') {
         if (!prefs.wrong[q.id]) return false;
+      } else if (isChoicesView) {
+        if (!CHOICE_PRACTICE_KINDS.has(q.kind)) return false;
       } else if (CH_MAP.has(state.chapterId) && q.chapterId !== state.chapterId) {
         return false;
       }
-      if (kind !== 'all' && q.kind !== kind) return false;
-      if (state.circledOnly && !q.circled) return false;
+      const activeKind = isChoicesView && state.kind !== 'all' && !CHOICE_PRACTICE_KINDS.has(state.kind)
+        ? 'all'
+        : state.kind;
+      if (activeKind !== 'all' && q.kind !== activeKind) return false;
+      if (!isChoicesView && state.circledOnly && !q.circled) return false;
       if (key) {
         const saved = prefs.answers[q.id] ? normSearch(prefs.answers[q.id]) : '';
         if (!q._search.includes(key) && !saved.includes(key)) return false;
@@ -382,6 +393,7 @@
 
   function renderChoiceSection(q) {
     if (!q.options) return '';
+    const isJudge = q.kind === '判断';
     const submittedChoice = prefs.submittedChoices[q.id];
     const selectedChoice = submittedChoice || prefs.choices[q.id];
     const isCorrect = submittedChoice === q.correctChoice;
@@ -394,7 +406,7 @@
 
     return `
       <div class="q-choice-section">
-        <fieldset class="q-options" aria-label="${escHtml(q.id)} 的选项"${submittedChoice ? ' disabled' : ''}>
+        <fieldset class="q-options${isJudge ? ' is-judge' : ''}" aria-label="${escHtml(q.id)} 的选项"${submittedChoice ? ' disabled' : ''}>
           ${Object.entries(q.options).map(([key, value]) => {
             let resultClass = '';
             if (submittedChoice && key === q.correctChoice) resultClass = ' is-correct';
@@ -425,7 +437,7 @@
       `<span class="q-id">${escHtml(q.id)}</span>`,
       `<span class="badge badge-kind">${escHtml(q.kind)}</span>`,
     ];
-    if (state.chapterId === 'wrong' && ch) {
+    if ((state.chapterId === 'wrong' || state.chapterId === 'choices') && ch) {
       tags.push(`<span class="badge badge-ch">第 ${ch.num} 章</span>`);
     }
     if (q.circled) tags.push(`<span class="badge badge-circled">老师圈画</span>`);
@@ -732,6 +744,15 @@
     // Chapter navigation
     const selectChapter = (chId) => {
       state.chapterId = chId;
+      if (chId === 'choices') {
+        state.circledOnly = false;
+        if (state.kind !== 'all' && !CHOICE_PRACTICE_KINDS.has(state.kind)) {
+          state.kind = 'all';
+        }
+      } else if (chId === 'wrong') {
+        state.kind = 'all';
+        state.circledOnly = false;
+      }
       state.renderLimit = PAGE_SIZE;
       syncSidebarActive();
       render();
@@ -1039,7 +1060,7 @@
       if (window.COA_DATA) {
         DB = window.COA_DATA;
       } else {
-        const res = await fetch('data/questions.json?v=3', { cache: 'no-cache' });
+        const res = await fetch('data/questions.json?v=4', { cache: 'no-cache' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         DB = await res.json();
       }
